@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wacher of Doom Video</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080808;color:#eee;font-family:Arial,"Noto Sans KR",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#080808ed;border-bottom:1px solid #252525;padding:15px 5%;display:flex;align-items:center;gap:18px}
+.logo{font-weight:900;font-size:22px;color:white;white-space:nowrap}.logo b{color:#ff6500}
+input{background:#181818;color:#fff;border:1px solid #383838;padding:12px;border-radius:8px;font-size:15px}
+#search{margin-left:auto;width:min(360px,45vw)}button{border:0;border-radius:7px;background:#ff6500;color:#111;font-weight:bold;padding:11px 16px;cursor:pointer}button:hover{background:#ff8a38}
+.hero{padding:65px 6%;background:linear-gradient(90deg,#1c0900,#090909 65%),radial-gradient(circle at right,#532000,transparent);border-bottom:1px solid #222}
+.hero small{color:#ff6500;letter-spacing:3px;font-weight:bold}.hero h1{font-size:clamp(32px,6vw,64px);margin:15px 0}.hero h1 span{color:#ff6500}.hero p{color:#aaa}
+section{padding:30px 5%}.section-title{display:flex;align-items:center;justify-content:space-between}.section-title h2{margin:0 0 18px}.row{display:flex;gap:18px;overflow-x:auto;padding:5px 2px 22px}
+.card{flex:0 0 260px;background:#151515;border:1px solid #272727;border-radius:12px;overflow:hidden;cursor:pointer;transition:.2s}.card:hover{transform:scale(1.04);border-color:#ff6500;box-shadow:0 0 20px #ff650033}
+.thumb{height:145px;background:linear-gradient(135deg,#241006,#111 60%,#441800);display:flex;align-items:center;justify-content:center;color:#ff6500;font-size:34px;font-weight:900}.thumb video{width:100%;height:100%;object-fit:cover}
+.card h3{padding:0 14px;margin:14px 0 6px;font-size:16px}.card p{padding:0 14px 14px;margin:0;color:#888;font-size:12px}
+#detail{display:none;min-height:80vh;padding:30px 6%}#detail.active{display:block}#home.hidden{display:none}.back{background:#242424;color:#fff;margin-bottom:22px}
+#player{width:100%;max-height:70vh;background:#000;border-radius:12px}.detail-title{font-size:28px;margin:20px 0 10px}.desc{color:#aaa;white-space:pre-wrap}
+.addbox{background:#111;border:1px solid #292929;border-radius:12px;padding:22px;margin:25px 5%;display:grid;gap:15px}.addbox h2{margin:0}.addbox form{display:flex;gap:10px;flex-wrap:wrap}.addbox input[type=text],.addbox input[type=url]{flex:1;min-width:200px}
+.empty{color:#888;padding:20px}footer{text-align:center;color:#666;padding:30px}
+@media(max-width:600px){header{padding:12px;gap:8px}#userStatus{display:none}.logo{font-size:16px}#search{width:35vw;padding:10px}.hero{padding:45px 22px}.card{flex-basis:220px}.thumb{height:125px}}
+</style>
+</head>
+<body>
+<header><div class="logo">WACHER <b>OF DOOM VIDEO</b></div><input id="search" placeholder="영상 검색..." type="search"><span id="userStatus" style="color:#aaa;font-size:12px">로그아웃 상태</span><button id="loginOpen" type="button">로그인</button><button id="logoutBtn" type="button" style="display:none;background:#333;color:#fff">로그아웃</button><button onclick="document.getElementById('addbox').scrollIntoView()">＋ 추가</button></header>
+<div id="home">
+<div class="hero"><small>YOUR VIDEO UNIVERSE</small><h1>WACHER <span>OF DOOM VIDEO</span></h1><p>영상들을 탐험하고, 새로운 세계를 발견해.</p></div>
+<section><div class="section-title"><h2>영상 탐험</h2></div><div class="row" id="cards"></div></section>
+<div class="addbox" id="addbox"><h2>영상 추가</h2>
+<form id="linkForm"><input type="url" id="url" placeholder="유튜브 링크" required><input type="text" id="title" placeholder="영상 제목" required><button>링크 추가</button></form>
+<form id="fileForm"><input type="file" id="file" accept="video/*"><button>내 영상 미리보기</button></form>
+<p style="color:#888;font-size:12px;margin:0">기기에서 추가한 영상은 이 브라우저의 임시 미리보기입니다. 공개 사이트에서 모든 사람에게 저장/공유하려면 서버가 필요합니다.</p></div>
+</div>
+<div id="detail"><button class="back" onclick="goHome()">← 목록으로</button><div id="playArea"></div><h1 class="detail-title" id="detailTitle"></h1><p class="desc" id="detailDesc"></p></div>
+<div id="authModal" style="display:none;position:fixed;inset:0;background:#000d;z-index:20;align-items:center;justify-content:center;padding:18px">
+ <div style="width:min(420px,100%);background:#151515;border:1px solid #ff6500;border-radius:14px;padding:24px">
+  <button id="loginClose" style="float:right;background:#333;color:white">닫기</button>
+  <h2 style="margin-top:0">WACHER <span style="color:#ff6500">OF DOOM VIDEO</span></h2>
+  <p style="color:#aaa">로그인하거나 새 계정을 만들어 영상 추가 기능을 이용하세요.</p>
+  <form id="emailAuthForm" style="display:grid;gap:10px">
+   <input id="authEmail" type="email" placeholder="이메일" required>
+   <input id="authPassword" type="password" placeholder="비밀번호 (6자 이상)" minlength="6" required>
+   <div style="display:flex;gap:8px"><button type="submit" style="flex:1">로그인</button><button type="button" id="signupBtn" style="flex:1;background:#333;color:white">회원가입</button></div>
+  </form>
+  <button id="googleBtn" type="button" style="width:100%;margin-top:12px;background:#eee;color:#111">Google 계정으로 계속하기</button>
+  <p id="authMessage" style="color:#ff8a38;font-size:13px"></p>
+ </div>
+</div>
+<footer>Wacher of Doom Video</footer>
+<script>
+let videos=[];
+function ytEmbed(raw){try{let u=new URL(raw),id="";if(u.hostname.includes("youtu.be"))id=u.pathname.slice(1);else if(u.hostname.includes("youtube.com")){if(u.pathname==="/watch")id=u.searchParams.get("v")||"";else if(u.pathname.includes("/shorts/")||u.pathname.includes("/embed/"))id=u.pathname.split("/")[2]||""}return /^[\w-]{11}$/.test(id)?"https://www.youtube-nocookie.com/embed/"+id:null}catch{return null}}
+function draw(){let q=document.getElementById("search").value.toLowerCase();let cards=document.getElementById("cards");cards.innerHTML="";let found=videos.filter(v=>v.title.toLowerCase().includes(q));if(!found.length){cards.innerHTML='<div class="empty">영상이 없습니다. 링크나 파일을 추가해 보세요.</div>';return}found.forEach(v=>{let c=document.createElement("div");c.className="card";c.onclick=()=>openVideo(v);let thumb=document.createElement("div");thumb.className="thumb";thumb.innerHTML="▶ DOOM";let h=document.createElement("h3");h.textContent=v.title;let p=document.createElement("p");p.textContent=v.kind==="file"?"내 기기 영상":"외부 영상";c.append(thumb,h,p);cards.append(c)})}
+function openVideo(v){document.getElementById("home").classList.add("hidden");document.getElementById("detail").classList.add("active");document.getElementById("detailTitle").textContent=v.title;document.getElementById("detailDesc").textContent=v.desc||"";let area=document.getElementById("playArea");area.innerHTML="";if(v.kind==="file"){let video=document.createElement("video");video.id="player";video.controls=true;video.src=v.src;area.append(video)}else{let iframe=document.createElement("iframe");iframe.id="player";iframe.src=v.src;iframe.title=v.title;iframe.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";iframe.allowFullscreen=true;iframe.style.aspectRatio="16/9";iframe.style.border="0";area.append(iframe)}window.scrollTo(0,0)}
+function goHome(){document.getElementById("home").classList.remove("hidden");document.getElementById("detail").classList.remove("active");document.getElementById("playArea").innerHTML="";window.scrollTo(0,0)}
+document.getElementById("linkForm").addEventListener("submit",e=>{e.preventDefault();let src=ytEmbed(document.getElementById("url").value),title=document.getElementById("title").value.trim();if(!src){alert("유효한 유튜브 링크를 입력해 주세요.");return}videos.unshift({title,src,kind:"link"});e.target.reset();draw()});
+document.getElementById("fileForm").addEventListener("submit",e=>{e.preventDefault();let f=document.getElementById("file").files[0];if(!f){alert("파일을 선택하세요");return}videos.unshift({title:f.name,src:URL.createObjectURL(f),kind:"file"});e.target.reset();draw()});
+document.getElementById("search").addEventListener("input",draw);draw();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* 1) Firebase Console에서 만든 웹 앱의 설정값으로 아래 항목을 교체하세요. */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  appId: "YOUR_APP_ID"
+};
+
+const modal = document.getElementById("authModal");
+const message = document.getElementById("authMessage");
+const email = document.getElementById("authEmail");
+const password = document.getElementById("authPassword");
+const addBox = document.getElementById("addbox");
+const uploadForms = ["linkForm", "fileForm"].map(id => document.getElementById(id));
+
+function showModal() { modal.style.display = "flex"; message.textContent = ""; }
+function hideModal() { modal.style.display = "none"; }
+document.getElementById("loginOpen").addEventListener("click", showModal);
+document.getElementById("loginClose").addEventListener("click", hideModal);
+
+let auth;
+try {
+  if (firebaseConfig.apiKey === "YOUR_API_KEY" ||
+      firebaseConfig.projectId === "YOUR_PROJECT_ID") {
+    throw new Error("Firebase 설정이 아직 입력되지 않았습니다. HTML 코드의 firebaseConfig를 먼저 채워 주세요.");
+  }
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+
+  onAuthStateChanged(auth, user => {
+    window.wodLoggedIn = !!user;
+    document.getElementById("userStatus").textContent = user ? (user.email || "Google 사용자") : "로그아웃 상태";
+    document.getElementById("loginOpen").style.display = user ? "none" : "inline-block";
+    document.getElementById("logoutBtn").style.display = user ? "inline-block" : "none";
+    addBox.style.opacity = user ? "1" : ".65";
+    addBox.querySelectorAll("input,button").forEach(el => el.disabled = !user);
+    addBox.querySelector("h2").textContent = user ? "영상 추가" : "영상 추가 (로그인 필요)";
+  });
+
+  document.getElementById("emailAuthForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    message.textContent = "로그인 중...";
+    try {
+      await signInWithEmailAndPassword(auth, email.value.trim(), password.value);
+      message.textContent = "로그인 성공!";
+      hideModal();
+    } catch (err) { message.textContent = authError(err.code); }
+  });
+
+  document.getElementById("signupBtn").addEventListener("click", async () => {
+    message.textContent = "회원가입 중...";
+    try {
+      await createUserWithEmailAndPassword(auth, email.value.trim(), password.value);
+      message.textContent = "회원가입 및 로그인 성공!";
+      hideModal();
+    } catch (err) { message.textContent = authError(err.code); }
+  });
+
+  document.getElementById("googleBtn").addEventListener("click", async () => {
+    message.textContent = "Google 로그인 중...";
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      hideModal();
+    } catch (err) { message.textContent = authError(err.code); }
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+  // 인증이 완료되지 않은 상태에서 영상 추가 폼을 제출하지 못하게 막습니다.
+  uploadForms.forEach(form => form.addEventListener("submit", e => {
+    if (!auth.currentUser) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      showModal(); message.textContent = "영상 추가는 로그인 후 이용할 수 있습니다.";
+    }
+  }, true));
+} catch (err) {
+  window.wodLoggedIn = false;
+  document.getElementById("userStatus").textContent = "Firebase 설정 필요";
+  document.getElementById("loginOpen").addEventListener("click", () => {
+    showModal();
+    message.textContent = err.message;
+  });
+  uploadForms.forEach(form => form.addEventListener("submit", e => {
+    e.preventDefault(); e.stopImmediatePropagation();
+    showModal(); message.textContent = err.message;
+  }, true));
+}
+
+function authError(code) {
+  const messages = {
+    "auth/invalid-email":"이메일 형식이 올바르지 않습니다.",
+    "auth/missing-password":"비밀번호를 입력해 주세요.",
+    "auth/weak-password":"비밀번호는 6자 이상이어야 합니다.",
+    "auth/email-already-in-use":"이미 가입된 이메일입니다.",
+    "auth/invalid-credential":"이메일 또는 비밀번호를 확인해 주세요.",
+    "auth/popup-closed-by-user":"로그인 창이 닫혔습니다."
+  };
+  return messages[code] || ("인증 오류: " + code);
+}
+</script>
+
+</body></html>
